@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Maya - Gemini Live Support Agent</title>
+    <!-- Modern Premium Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    
+    <style>
+      :root {
+        --bg-color: #0b0914;
+        --card-bg: rgba(22, 18, 38, 0.6);
+        --card-border: rgba(255, 255, 255, 0.08);
+        --primary-gradient: linear-gradient(135deg, #7c3aed 0%, #c084fc 100%);
+        --primary-hover-gradient: linear-gradient(135deg, #6d28d9 0%, #a855f7 100%);
+        --accent-glow: rgba(124, 58, 237, 0.15);
+        --text-main: #f3f4f6;
+        --text-muted: #9ca3af;
+        --user-bubble: #6d28d9;
+        --agent-bubble: #1f1d2f;
+        --status-disconnected: #ef4444;
+        --status-connecting: #f59e0b;
+        --status-connected: #10b981;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+      }
+
+      body {
+        font-family: 'Inter', sans-serif;
+        background-color: var(--bg-color);
+        background-image: 
+          radial-gradient(at 10% 20%, rgba(76, 29, 149, 0.15) 0px, transparent 50%),
+          radial-gradient(at 90% 80%, rgba(219, 39, 119, 0.1) 0px, transparent 50%);
+        background-attachment: fixed;
+        color: var(--text-main);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px 40px;
+        background: rgba(11, 9, 20, 0.5);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--card-border);
+        z-index: 100;
+      }
+
+      .logo-section {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .logo-icon {
+        background: var(--primary-gradient);
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        color: #fff;
+        box-shadow: 0 0 20px rgba(124, 58, 237, 0.4);
+      }
+
+      .logo-title {
+        font-family: 'Outfit', sans-serif;
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+        background: linear-gradient(to right, #fff, #c084fc);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+
+      .status-indicator {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(255, 255, 255, 0.05);
+        padding: 8px 16px;
+        border-radius: 30px;
+        border: 1px solid var(--card-border);
+        font-size: 14px;
+        font-weight: 500;
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: var(--status-disconnected);
+        box-shadow: 0 0 10px var(--status-disconnected);
+        transition: all 0.3s ease;
+      }
+
+      .status-dot.connected {
+        background-color: var(--status-connected);
+        box-shadow: 0 0 10px var(--status-connected);
+      }
+
+      .status-dot.connecting {
+        background-color: var(--status-connecting);
+        box-shadow: 0 0 10px var(--status-connecting);
+        animation: pulse 1s infinite alternate;
+      }
+
+      @keyframes pulse {
+        0% { opacity: 0.4; }
+        100% { opacity: 1; }
+      }
+
+      main {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1fr 340px;
+        gap: 24px;
+        padding: 24px 40px;
+        max-width: 1440px;
+        margin: 0 auto;
+        width: 100%;
+        height: calc(100vh - 81px);
+        overflow: hidden;
+      }
+
+      /* Chat Workspace (Left side) */
+      .chat-container {
+        display: flex;
+        flex-direction: column;
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 20px;
+        backdrop-filter: blur(20px);
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+        position: relative;
+      }
+
+      .chat-header {
+        padding: 16px 24px;
+        border-bottom: 1px solid var(--card-border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: rgba(255, 255, 255, 0.02);
+      }
+
+      .chat-header-info h2 {
+        font-family: 'Outfit', sans-serif;
+        font-size: 18px;
+        font-weight: 600;
+      }
+
+      .chat-header-info p {
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-top: 2px;
+      }
+
+      .chat-body {
+        flex: 1;
+        padding: 24px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .message-wrapper {
+        display: flex;
+        flex-direction: column;
+        max-width: 75%;
+      }
+
+      .message-wrapper.user {
+        align-self: flex-end;
+        align-items: flex-end;
+      }
+
+      .message-wrapper.agent {
+        align-self: flex-start;
+        align-items: flex-start;
+      }
+
+      .message-bubble {
+        padding: 12px 18px;
+        border-radius: 16px;
+        font-size: 15px;
+        line-height: 1.5;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        word-wrap: break-word;
+      }
+
+      .message-wrapper.user .message-bubble {
+        background: var(--primary-gradient);
+        color: #fff;
+        border-bottom-right-radius: 4px;
+      }
+
+      .message-wrapper.agent .message-bubble {
+        background: var(--agent-bubble);
+        color: var(--text-main);
+        border-bottom-left-radius: 4px;
+        border: 1px solid var(--card-border);
+      }
+
+      .message-meta {
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-top: 4px;
+        padding: 0 4px;
+      }
+
+      .system-notification {
+        align-self: center;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--card-border);
+        border-radius: 12px;
+        padding: 6px 16px;
+        font-size: 13px;
+        color: var(--text-muted);
+        text-align: center;
+        max-width: 90%;
+      }
+
+      /* Chat Controls Footer */
+      .chat-footer {
+        padding: 20px 24px;
+        border-top: 1px solid var(--card-border);
+        background: rgba(255, 255, 255, 0.01);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .input-wrapper {
+        flex: 1;
+        position: relative;
+        display: flex;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--card-border);
+        border-radius: 30px;
+        transition: all 0.3s ease;
+        align-items: center;
+        padding: 0 8px 0 20px;
+      }
+
+      .input-wrapper:focus-within {
+        border-color: #a855f7;
+        box-shadow: 0 0 15px var(--accent-glow);
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      .chat-input {
+        flex: 1;
+        background: transparent;
+        border: none;
+        outline: none;
+        color: var(--text-main);
+        font-family: inherit;
+        font-size: 15px;
+        padding: 14px 0;
+      }
+
+      .chat-input::placeholder {
+        color: var(--text-muted);
+      }
+
+      .send-btn {
+        background: var(--primary-gradient);
+        border: none;
+        outline: none;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        color: #fff;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.2s, opacity 0.2s;
+      }
+
+      .send-btn:hover {
+        transform: scale(1.05);
+      }
+
+      .send-btn:active {
+        transform: scale(0.95);
+      }
+
+      /* Voice Mic Button */
+      .mic-btn {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--card-border);
+        color: var(--text-main);
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        transition: all 0.3s ease;
+        position: relative;
+      }
+
+      .mic-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.2);
+        color: #fff;
+      }
+
+      .mic-btn.active {
+        background: #ef4444;
+        border-color: #ef4444;
+        color: #fff;
+        box-shadow: 0 0 20px rgba(239, 68, 68, 0.5);
+        animation: mic-pulse 1.5s infinite;
+      }
+
+      @keyframes mic-pulse {
+        0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+        70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+      }
+
+      /* Right Sidebar Dashboard */
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        overflow-y: auto;
+      }
+
+      .panel-card {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 20px;
+        padding: 20px;
+        backdrop-filter: blur(20px);
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+      }
+
+      .panel-title {
+        font-family: 'Outfit', sans-serif;
+        font-size: 16px;
+        font-weight: 600;
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #fff;
+      }
+
+      .panel-title i {
+        color: #c084fc;
+      }
+
+      /* Metrics dashboard list */
+      .metrics-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .metric-item {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--card-border);
+        border-radius: 12px;
+        padding: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .metric-label {
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+
+      .metric-val {
+        font-size: 15px;
+        font-weight: 600;
+        font-family: 'Outfit', sans-serif;
+      }
+
+      .metric-val.green {
+        color: var(--status-connected);
+      }
+
+      /* Active tickets panel */
+      .ticket-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-height: 250px;
+        overflow-y: auto;
+      }
+
+      .ticket-card {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--card-border);
+        border-radius: 12px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 13px;
+      }
+
+      .ticket-card-header {
+        display: flex;
+        justify-content: space-between;
+        font-weight: 600;
+      }
+
+      .ticket-id {
+        color: #c084fc;
+      }
+
+      .ticket-priority {
+        text-transform: uppercase;
+        font-size: 10px;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-weight: 700;
+      }
+
+      .ticket-priority.high {
+        background: rgba(239, 68, 68, 0.2);
+        color: #f87171;
+      }
+
+      .ticket-priority.medium {
+        background: rgba(245, 158, 11, 0.2);
+        color: #fbbf24;
+      }
+
+      .ticket-priority.low {
+        background: rgba(16, 185, 129, 0.2);
+        color: #34d399;
+      }
+
+      .ticket-summary {
+        color: var(--text-main);
+        word-wrap: break-word;
+      }
+
+      .ticket-empty {
+        font-size: 13px;
+        color: var(--text-muted);
+        text-align: center;
+        padding: 16px 0;
+      }
+
+      /* FAQ Simulator */
+      .faq-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font-size: 12px;
+      }
+
+      .faq-item {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid var(--card-border);
+        border-radius: 10px;
+        padding: 8px 12px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      .faq-item:hover {
+        background: rgba(255, 255, 255, 0.06);
+        border-color: rgba(255, 255, 255, 0.15);
+      }
+
+      .faq-q {
+        font-weight: 600;
+        color: #fff;
+        margin-bottom: 2px;
+      }
+
+      .faq-a {
+        color: var(--text-muted);
+      }
+
+      /* Scrollbars */
+      ::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 4px;
+      }
+
+      ::-webkit-scrollbar-thumb:hover {
+        background: rgba(255, 255, 255, 0.2);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="logo-section">
+        <div class="logo-icon">
+          <i class="fa-solid fa-headset"></i>
+        </div>
+        <div>
+          <h1 class="logo-title">Maya</h1>
+        </div>
+      </div>
+      <div class="status-indicator">
+        <div id="statusDot" class="status-dot"></div>
+        <span id="statusText">Disconnected</span>
+      </div>
+    </header>
+
+    <main>
+      <!-- Chat workspace -->
+      <section class="chat-container">
+        <div class="chat-header">
+          <div class="chat-header-info">
+            <h2>Live Support Assistant</h2>
+            <p>Voice &amp; Text Capable (English)</p>
+          </div>
+        </div>
+
+        <div id="chatBody" class="chat-body">
+          <div class="system-notification">
+            Click the microphone button to start a voice session, or type a message below.
+          </div>
+        </div>
+
+        <div class="chat-footer">
+          <button id="startStopBtn" class="mic-btn" title="Toggle Microphone / Connect">
+            <i class="fa-solid fa-microphone"></i>
+          </button>
+          
+          <form id="chatForm" class="input-wrapper" onsubmit="event.preventDefault();">
+            <input
+              type="text"
+              id="textInput"
+              class="chat-input"
+              placeholder="Type your message to Maya..."
+              disabled
+            />
+            <button type="submit" id="sendBtn" class="send-btn" title="Send message" disabled>
+              <i class="fa-solid fa-paper-plane"></i>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Sidebar -->
+      <section class="sidebar">
+        <!-- Live metrics -->
+        <div class="panel-card">
+          <div class="panel-title">
+            <i class="fa-solid fa-chart-line"></i>
+            <span>Session Stats</span>
+          </div>
+          <div class="metrics-grid">
+            <div class="metric-item">
+              <span class="metric-label">Duration</span>
+              <span id="sessionDuration" class="metric-val">0s</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">Total Cost</span>
+              <span id="sessionCost" class="metric-val green">$0.00000000</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Created Tickets -->
+        <div class="panel-card">
+          <div class="panel-title">
+            <i class="fa-solid fa-ticket"></i>
+            <span>Active Tickets</span>
+          </div>
+          <div id="ticketList" class="ticket-list">
+            <div class="ticket-empty">No tickets created in this session.</div>
+          </div>
+        </div>
+
+        <!-- Sample orders for simulator -->
+        <div class="panel-card">
+          <div class="panel-title">
+            <i class="fa-solid fa-box-open"></i>
+            <span>Order Database Lookup</span>
+          </div>
+          <div class="faq-list">
+            <div class="faq-item" onclick="document.getElementById('textInput').value='Where is my order 12345?';">
+              <div class="faq-q">Order #12345</div>
+              <div class="faq-a">Status: Shipped via DHL</div>
+            </div>
+            <div class="faq-item" onclick="document.getElementById('textInput').value='Check order 99999';">
+              <div class="faq-q">Order #99999</div>
+              <div class="faq-a">Status: Processing in warehouse</div>
+            </div>
+            <div class="faq-item" onclick="document.getElementById('textInput').value='Is order 55555 delivered?';">
+              <div class="faq-q">Order #55555</div>
+              <div class="faq-a">Status: Delivered to customer</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="./app.js?v=2"></script>
+  </body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "gemini-live-support-agent-backend",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "ws": "^8.18.0"
+  }
+}
